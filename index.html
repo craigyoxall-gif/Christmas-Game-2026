@@ -1160,13 +1160,18 @@
         </div>
         <div class="space-y-2">
           ${qs.map((q, idx) => `
-            <div class="rounded-xl p-3 bg-black/30 border border-white/10 text-xs space-y-1">
+            <div class="rounded-xl p-3 bg-black/30 border border-white/10 text-xs space-y-1.5">
               <div class="flex justify-between text-[#fbe08b] font-bold">
                 <span>${q.topic}</span>
                 <button onclick="deleteQuestion('${p.id}', ${idx})" class="text-rose-400 hover:underline">Delete</button>
               </div>
               <p class="text-white font-semibold">${q.text}</p>
-              <p class="text-emerald-300">Answer: ${q.answer}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                ${(q.options && q.options.length ? q.options : [q.answer]).map(opt => {
+                  const isCorrect = opt === q.answer;
+                  return `<span class="px-2 py-1 rounded-lg border ${isCorrect ? 'bg-emerald-900/50 border-emerald-400/60 text-emerald-200 font-bold' : 'bg-black/35 border-white/10 text-white/70'}">${isCorrect ? '✅ ' : '• '}${opt}</span>`;
+                }).join('')}
+              </div>
             </div>
           `).join('')}
         </div>
@@ -1174,7 +1179,8 @@
           <p class="text-xs font-bold text-[#fbe08b]">Add Question for ${p.name}</p>
           <input id="new-q-topic" type="text" placeholder="Topic (e.g. Childhood)" class="w-full rounded-lg bg-black/50 border border-white/20 px-3 py-2 text-xs text-white" />
           <input id="new-q-text" type="text" placeholder="Question wording..." class="w-full rounded-lg bg-black/50 border border-white/20 px-3 py-2 text-xs text-white" />
-          <input id="new-q-answer" type="text" placeholder="Official answer..." class="w-full rounded-lg bg-black/50 border border-white/20 px-3 py-2 text-xs text-white" />
+          <input id="new-q-answer" type="text" placeholder="Correct answer..." class="w-full rounded-lg bg-black/50 border border-emerald-400/40 px-3 py-2 text-xs text-white" />
+          <input id="new-q-wrong" type="text" placeholder="3 wrong options, separated by commas (e.g. Red, Blue, Green)" class="w-full rounded-lg bg-black/50 border border-white/20 px-3 py-2 text-xs text-white" />
           <button onclick="addQuestion('${p.id}')" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">➕ Add Question</button>
         </div>
       `;
@@ -1184,8 +1190,11 @@
       const topic = document.getElementById('new-q-topic').value.trim() || 'General';
       const text = document.getElementById('new-q-text').value.trim();
       const answer = document.getElementById('new-q-answer').value.trim();
+      const wrongRaw = (document.getElementById('new-q-wrong')?.value || '').trim();
       if (!text || !answer) return showToast('Please enter both a question and answer.');
-      state.questions[pid].push({ id: `${pid}_${Date.now()}`, topic, text, answer });
+      const wrongs = wrongRaw ? wrongRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const options = [answer, ...wrongs.filter(w => w.toLowerCase() !== answer.toLowerCase())];
+      state.questions[pid].push({ id: `${pid}_${Date.now()}`, topic, text, answer, options });
       saveState();
       renderManageModal();
       showToast('Question added!');
