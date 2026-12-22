@@ -31,7 +31,7 @@
     .banner-track {
       display: flex;
       width: max-content;
-      animation: bannerScroll 32s linear infinite;
+      animation: bannerScroll 90s linear infinite;
     }
     .banner-wrapper:hover .banner-track {
       animation-play-state: paused;
@@ -413,7 +413,7 @@
 
     const PEOPLE_META = [
       { id: 'craig',  name: 'Craig',  isHost: true,  color: 'from-amber-600 to-yellow-500',  defaultPhoto: 'craig.jpg' },
-      { id: 'vickie', name: 'Vickie', isHost: false, color: 'from-rose-600 to-pink-500',     defaultPhoto: 'image_a2e12c.jpg' },
+      { id: 'vickie', name: 'Vickie', isHost: false, color: 'from-rose-600 to-pink-500',     defaultPhoto: 'vickie.jpg' },
       { id: 'olivia', name: 'Olivia', isHost: false, color: 'from-purple-600 to-indigo-500', defaultPhoto: 'olivia.jpg' },
       { id: 'darcy',  name: 'Darcy',  isHost: false, color: 'from-teal-600 to-emerald-500',  defaultPhoto: 'darcy.jpg' },
       { id: 'rose',   name: 'Rose',   isHost: false, color: 'from-red-600 to-orange-500',    defaultPhoto: 'rose.jpg' },
@@ -650,9 +650,6 @@
             </label>
           </div>
         </div>
-        <button onclick="triggerPhotoUpload('craig')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[#fbe08b] text-xs font-bold transition">
-          📷 Upload Host Photo
-        </button>
       `;
 
       // Player cards with two tickboxes + phone status
@@ -668,9 +665,6 @@
                 ${getAvatarHTML(p.id, 'w-12 h-12', 'text-lg')}
                 <div>
                   <p class="font-extrabold text-white text-lg leading-tight">${p.name}</p>
-                  <button onclick="triggerPhotoUpload('${p.id}')" class="text-[11px] font-semibold text-[#fbe08b] hover:underline">
-                    📷 Upload photo
-                  </button>
                 </div>
               </div>
               ${isPlaying ? (
@@ -1043,7 +1037,7 @@
             ${getAvatarHTML(p.id, 'w-12 h-12', 'text-lg')}
             <span class="font-extrabold text-white">${p.name}</span>
           </div>
-          <button onclick="triggerPhotoUpload('${p.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-[#111c17] text-xs font-black">📷 Upload Photo</button>
+          <span class="text-xs text-white/60 font-mono">${p.defaultPhoto}</span>
         </div>
         <div class="space-y-2">
           ${qs.map((q, idx) => `
