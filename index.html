@@ -201,7 +201,7 @@
             <!-- Middle Column: Question Wording & Reveal Buttons -->
             <div class="flex flex-col items-center text-center gap-4 px-2">
               <p id="q-text" class="text-xl sm:text-2xl font-extrabold text-white leading-snug"></p>
-              <p id="q-sitout-note" class="text-xs text-white/60 hidden"></p>
+              <p id="q-sitout-note" class="text-xs text-rose-200 bg-rose-950/60 border border-rose-500/30 px-3 py-1.5 rounded-full font-semibold hidden"></p>
               <div class="flex flex-col w-full gap-2">
                 <button id="btn-reveal-players" onclick="revealPlayerAnswers()" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold shadow transition">
                   👀 Reveal Answers from Players
@@ -512,6 +512,10 @@
       return playing[state.turnIndex % playing.length];
     }
 
+    function getEligibleAnswerers(subjectId) {
+      return getPlayingPeople().filter(p => p.id !== subjectId);
+    }
+
     function getAvatarHTML(pid, sizeClass = 'w-12 h-12', textClass = 'text-base') {
       const p = getPerson(pid);
       const custom = state.photos[pid];
@@ -746,21 +750,27 @@
         ${getAvatarHTML(chooser.id, 'w-12 h-12', 'text-lg')}
         <span class="text-2xl font-black text-white">${chooser.name}'s Turn!</span>
       `;
-      const subjects = getAvailableSubjects();
-      document.getElementById('select-person-grid').innerHTML = subjects.map(s => {
-        const qs = state.questions[s.id] || [];
-        const rem = qs.filter(q => !state.usedQuestionIds.includes(q.id)).length;
-        return `
-          <button onclick="pickSubject('${s.id}')" ${rem === 0 ? 'disabled' : ''} class="rounded-2xl p-4 bg-black/40 hover:bg-emerald-900/50 border border-[#e5b84b]/40 flex flex-col items-center gap-2 transition disabled:opacity-35 disabled:cursor-not-allowed">
-            ${getAvatarHTML(s.id, 'w-16 h-16', 'text-2xl')}
-            <span class="font-extrabold text-white text-lg">${s.name}</span>
-            <span class="text-xs font-semibold text-[#fbe08b]">${rem} question${rem === 1 ? '' : 's'} left</span>
-          </button>
-        `;
-      }).join('');
+      const subjects = getAvailableSubjects().filter(s => s.id !== chooser.id);
+      document.getElementById('select-person-grid').innerHTML = subjects.length
+        ? subjects.map(s => {
+          const qs = state.questions[s.id] || [];
+          const rem = qs.filter(q => !state.usedQuestionIds.includes(q.id)).length;
+          return `
+            <button onclick="pickSubject('${s.id}')" ${rem === 0 ? 'disabled' : ''} class="rounded-2xl p-4 bg-black/40 hover:bg-emerald-900/50 border border-[#e5b84b]/40 flex flex-col items-center gap-2 transition disabled:opacity-35 disabled:cursor-not-allowed">
+              ${getAvatarHTML(s.id, 'w-16 h-16', 'text-2xl')}
+              <span class="font-extrabold text-white text-lg">${s.name}</span>
+              <span class="text-xs font-semibold text-[#fbe08b]">${rem} question${rem === 1 ? '' : 's'} left</span>
+            </button>
+          `;
+        }).join('')
+        : '<p class="text-center text-white/70 col-span-3">Add another person under "Include questions about..." so they can ask about someone else!</p>';
     }
 
     function pickSubject(subjectId) {
+      const chooser = getActiveChooser();
+      if (subjectId === chooser.id) {
+        return showToast(`${chooser.name} can't pick a question about themselves!`);
+      }
       state.activeSubjectId = subjectId;
       showView('select-topic');
       renderSelectTopic();
@@ -814,7 +824,7 @@
     }
 
     /* ============================================================
-       QUESTION VIEW (3-Column + Strict Hidden Answers)
+       QUESTION VIEW (3-Column + Strict Hidden Answers + Sit-Out Rule)
        ============================================================ */
     function renderQuestion() {
       const q = state.activeQuestion;
@@ -833,6 +843,15 @@
       document.getElementById('q-subject-avatar').innerHTML = getAvatarHTML(subject.id, 'w-20 h-20', 'text-2xl');
       document.getElementById('q-subject-name').textContent = subject.name;
 
+      // Sit-out note if the subject is a playing member
+      const sitOutNote = document.getElementById('q-sitout-note');
+      if (state.playingIds.includes(subject.id)) {
+        sitOutNote.textContent = `🙈 ${subject.name} sits this one out (question is about them!)`;
+        sitOutNote.classList.remove('hidden');
+      } else {
+        sitOutNote.classList.add('hidden');
+      }
+
       // Official answer box
       const officialBox = document.getElementById('q-official-box');
       if (q.answerRevealed) {
@@ -842,13 +861,13 @@
         officialBox.classList.add('hidden');
       }
 
-      // Player answers (STRICTLY HIDDEN until playerAnswersRevealed || answerRevealed)
-      const playing = getPlayingPeople();
-      const answeredCount = playing.filter(p => (q.playerAnswers[p.id] || '').trim() !== '').length;
-      document.getElementById('q-answered-count').textContent = `${answeredCount} / ${playing.length} answered`;
+      // Only eligible players (exclude the subject of the question!)
+      const eligible = getEligibleAnswerers(q.subjectId);
+      const answeredCount = eligible.filter(p => (q.playerAnswers[p.id] || '').trim() !== '').length;
+      document.getElementById('q-answered-count').textContent = `${answeredCount} / ${eligible.length} answered`;
 
       const showTyped = q.playerAnswersRevealed || q.answerRevealed;
-      document.getElementById('q-answers-list').innerHTML = playing.map(p => {
+      document.getElementById('q-answers-list').innerHTML = eligible.map(p => {
         const val = (q.playerAnswers[p.id] || '').trim();
         const isMain = p.id === chooser.id;
         let bodyHTML = '';
@@ -923,7 +942,8 @@
       const q = state.activeQuestion;
       if (!q) return;
       const chooser = getActiveChooser();
-      const results = getPlayingPeople().map(p => {
+      const eligible = getEligibleAnswerers(q.subjectId);
+      const results = eligible.map(p => {
         const val = (q.playerAnswers[p.id] || '').trim();
         const grade = gradeAnswer(val, q.answer);
         const isMain = p.id === chooser.id;
@@ -1188,6 +1208,7 @@
       } else if (msg.type === 'PICK_TOPIC' && msg.topic) {
         pickTopic(msg.topic);
       } else if (msg.type === 'SUBMIT_ANSWER' && msg.pid && state.activeQuestion) {
+        if (msg.pid === state.activeQuestion.subjectId) return; // subject sits out
         if (!state.activeQuestion.playerAnswersRevealed && !state.activeQuestion.answerRevealed) {
           state.activeQuestion.playerAnswers[msg.pid] = msg.answer || '';
           saveState();
@@ -1283,7 +1304,8 @@
 
       if (s.view === 'select-person' && isMain) {
         document.getElementById('pv-pick-person').classList.remove('hidden');
-        document.getElementById('pv-person-grid').innerHTML = (s.includeSubjectIds || []).map(sid => `
+        const subjects = (s.includeSubjectIds || []).filter(sid => sid !== phonePlayerId);
+        document.getElementById('pv-person-grid').innerHTML = subjects.map(sid => `
           <button onclick="sendToHost({ type: 'PICK_SUBJECT', subjectId: '${sid}' })" class="rounded-2xl p-4 bg-black/40 border border-[#e5b84b]/40 font-extrabold text-white text-lg hover:bg-amber-600/30">
             ${getPerson(sid).name}
           </button>
@@ -1297,6 +1319,15 @@
           </button>
         `).join('');
       } else if (s.view === 'question' && s.question) {
+        // Sit out if this question is about this player!
+        if (s.question.subjectId === phonePlayerId) {
+          document.getElementById('pv-waiting').classList.remove('hidden');
+          document.getElementById('pv-me-badge').innerHTML = `<span class="text-lg font-black text-[#fbe08b]">${me.name}</span>`;
+          document.getElementById('pv-wait-title').textContent = `🙈 Sit this one out!`;
+          document.getElementById('pv-wait-sub').textContent = `This question is about you, so everyone else is guessing!`;
+          return;
+        }
+
         document.getElementById('pv-question').classList.remove('hidden');
         const badge = document.getElementById('pv-role-badge');
         badge.textContent = isMain ? 'MAIN PLAYER (+3/+2)' : 'BONUS PLAYER (+1)';
@@ -1325,6 +1356,11 @@
           gifEl.classList.remove('hidden');
           document.getElementById('pv-result-points').textContent = `+${mine.pts} point${mine.pts === 1 ? '' : 's'}`;
           document.getElementById('pv-result-official').textContent = `Official answer: ${s.question?.answer || ''}`;
+        } else {
+          document.getElementById('pv-result-heading').textContent = `🙈 That one was about you!`;
+          document.getElementById('pv-result-gif').classList.add('hidden');
+          document.getElementById('pv-result-points').textContent = `0 pts (sat out)`;
+          document.getElementById('pv-result-official').textContent = `Official answer: ${s.question?.answer || ''}`;
         }
         document.getElementById('pv-my-locked-text').dataset.val = '';
         phoneEditing = false;
@@ -1334,6 +1370,7 @@
         document.getElementById('pv-wait-title').textContent =
           s.view === 'setup' ? "You're signed in & ready!" :
           isMain ? "It's your turn!" : `Waiting for ${getPerson(s.chooserId).name}...`;
+        document.getElementById('pv-wait-sub').textContent = `Waiting for Craig to start or pick the next question...`;
       }
     }
 
