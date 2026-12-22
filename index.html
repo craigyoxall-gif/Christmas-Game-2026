@@ -333,12 +333,9 @@
       </div>
       <p id="pv-q-text" class="text-lg font-extrabold text-white leading-snug text-center"></p>
 
-      <!-- Input form -->
-      <div id="pv-answer-form" class="space-y-3">
-        <input id="pv-answer-input" type="text" placeholder="Type your answer..." class="w-full rounded-xl bg-black/50 border border-[#e5b84b]/50 px-4 py-3 text-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#e5b84b]" />
-        <button onclick="submitPhoneAnswer()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#d4a02e] to-[#f0c75e] text-[#111c17] font-black text-base shadow-lg">
-          🔒 Lock In Answer
-        </button>
+      <!-- Multiple Choice Options form -->
+      <div id="pv-answer-form" class="space-y-2.5">
+        <div id="pv-options-grid" class="grid grid-cols-1 gap-2.5"></div>
       </div>
 
       <!-- Locked-in state with Edit Answer button -->
@@ -353,92 +350,190 @@
     </div>
 
     <!-- Step 6: Round Result with Animated Reaction GIF -->
-    <div id="pv-result" class="hidden card-glass rounded-3xl p-5 text-center space-y-3">
-      <h2 id="pv-result-heading" class="text-2xl font-black"></h2>
-      <img id="pv-result-gif" src="" alt="Reaction GIF" class="w-full max-h-56 object-cover rounded-2xl border border-[#e5b84b]/40 hidden" />
-      <p id="pv-result-points" class="text-xl font-extrabold text-[#fbe08b]"></p>
+    <div id="pv-result" class="hidden card-glass rounded-3xl p-6 text-center space-y-3">
+      <h2 id="pv-result-heading" class="text-2xl font-black text-white"></h2>
+      <img id="pv-result-gif" src="" alt="Reaction GIF" class="hidden w-full h-44 object-cover rounded-2xl border border-white/15" />
+      <p id="pv-result-points" class="text-3xl font-black text-[#fbe08b]"></p>
       <p id="pv-result-official" class="text-sm text-white/80"></p>
+      <p class="text-xs text-white/60 pt-2">Waiting for Craig to start the next turn...</p>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODALS: QR Enlarge, Manage Questions/Photos, Confirm Reset-->
+  <!-- MODALS (QR Code, Manage Questions, Reset Confirmation)    -->
   <!-- ========================================================= -->
-  <div id="modal-qr" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
+  <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl">
+      <h3 class="font-festive text-2xl font-bold text-[#fbe08b]">Join on Your Phone</h3>
+      <p class="text-xs text-white/75">Scan this QR code with your phone camera to join Room <span id="modal-room-code" class="font-mono font-bold text-white"></span></p>
+      <div id="modal-qr-code" class="bg-white p-3 rounded-2xl inline-block mx-auto"></div>
+      <div class="space-y-2 text-left">
+        <label class="text-[11px] font-semibold text-white/70">Custom Host URL (optional)</label>
+        <div class="flex gap-2">
+          <input id="custom-host-url" type="text" placeholder="https://..." class="flex-1 rounded-xl bg-black/40 border border-white/20 px-3 py-1.5 text-xs text-white" />
+          <button onclick="applyCustomHostUrl()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-[#111c17] text-xs font-bold">Save</button>
+        </div>
+      </div>
+      <div class="flex gap-2 justify-center pt-1">
+        <button onclick="openPhoneViewInNewTab()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">Open Phone View ↗</button>
+        <button onclick="closeModal('modal-qr')" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-manage" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-glass rounded-3xl p-5 max-w-2xl w-full max-h-[88vh] flex flex-col space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-festive text-2xl font-bold text-[#fbe08b]">Scan to Join</h3>
-        <button onclick="closeModal('modal-qr')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
-      </div>
-      <div id="modal-qr-code" class="bg-white p-4 rounded-2xl inline-block mx-auto"></div>
-      <p class="text-sm text-white/80">Room Code: <span id="modal-room-code" class="font-mono font-bold text-[#fbe08b]"></span></p>
-      <div class="text-left space-y-1">
-        <label class="text-xs text-white/70 font-semibold">Custom Host URL (optional override):</label>
-        <input id="custom-host-url" type="text" placeholder="https://..." class="w-full rounded-xl bg-black/50 border border-white/20 px-3 py-2 text-xs text-white" />
-        <button onclick="applyCustomHostUrl()" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">Update QR Code</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-manage" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-glass rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between border-b border-white/15 pb-3">
         <h3 class="font-festive text-2xl font-bold text-[#fbe08b]">Manage Questions &amp; Photos</h3>
-        <button onclick="closeModal('modal-manage')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+        <button onclick="closeModal('modal-manage')" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Close</button>
       </div>
       <div id="manage-tabs" class="flex flex-wrap gap-2"></div>
-      <div id="manage-content" class="space-y-4"></div>
+      <div id="manage-content" class="overflow-y-auto space-y-3 pr-1"></div>
     </div>
   </div>
 
-  <div id="modal-confirm-reset" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
-      <h3 class="font-festive text-2xl font-bold text-rose-300">Reset Quiz?</h3>
-      <p class="text-sm text-white/80">This will clear scores, turns, and answered questions (your uploaded photos and custom questions stay saved).</p>
+  <div id="modal-confirm-reset" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl">
+      <h3 class="font-festive text-2xl font-bold text-rose-300">Reset Game?</h3>
+      <p class="text-sm text-white/80">This will clear all scores and start a fresh game with a new room code.</p>
       <div class="flex gap-3 justify-center">
-        <button onclick="closeModal('modal-confirm-reset')" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">Cancel</button>
-        <button onclick="resetGame()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">Yes, Reset</button>
+        <button onclick="resetGame()" class="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-sm">Yes, Reset</button>
+        <button onclick="closeModal('modal-confirm-reset')" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Hidden reusable file input for photo uploads -->
   <input id="photo-file-input" type="file" accept="image/*" class="hidden" />
 
   <script>
     /* ============================================================
-       DATA & DEFAULT STATE
+       CONFIG, PEOPLE & REACTION GIFS
        ============================================================ */
-    const STORAGE_KEY = 'yoxall_xmas_quiz_2026_v1';
+    const STORAGE_KEY = 'yoxall_xmas_quiz_2026_v4';
 
     const PEOPLE_META = [
-      { id: 'craig',  name: 'Craig',  isHost: true,  color: 'from-amber-600 to-yellow-500',  defaultPhoto: 'craig.jpg' },
-      { id: 'vickie', name: 'Vickie', isHost: false, color: 'from-rose-600 to-pink-500',     defaultPhoto: 'vickie.jpg' },
-      { id: 'olivia', name: 'Olivia', isHost: false, color: 'from-purple-600 to-indigo-500', defaultPhoto: 'olivia.jpg' },
-      { id: 'darcy',  name: 'Darcy',  isHost: false, color: 'from-teal-600 to-emerald-500',  defaultPhoto: 'darcy.jpg' },
-      { id: 'rose',   name: 'Rose',   isHost: false, color: 'from-red-600 to-orange-500',    defaultPhoto: 'rose.jpg' },
-      { id: 'steve',  name: 'Steve',  isHost: false, color: 'from-blue-600 to-cyan-500',     defaultPhoto: 'steve.jpg' }
+      { id: 'craig',  name: 'Craig',  isHost: true,  color: 'from-amber-600 to-amber-900',   defaultPhoto: 'craig.jpg' },
+      { id: 'vickie', name: 'Vickie', isHost: false, color: 'from-rose-500 to-rose-900',     defaultPhoto: 'vickie.jpg' },
+      { id: 'olivia', name: 'Olivia', isHost: false, color: 'from-purple-500 to-purple-900', defaultPhoto: 'olivia.jpg' },
+      { id: 'darcy',  name: 'Darcy',  isHost: false, color: 'from-pink-500 to-pink-900',     defaultPhoto: 'darcy.jpg' },
+      { id: 'rose',   name: 'Rose',   isHost: false, color: 'from-emerald-500 to-emerald-900', defaultPhoto: 'rose.jpg' },
+      { id: 'steve',  name: 'Steve',  isHost: false, color: 'from-sky-500 to-sky-900',       defaultPhoto: 'steve.jpg' }
     ];
 
     const REACTION_GIFS = {
       exact:   'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif',
-      partial: 'https://media.giphy.com/media/NEvPzZ8bd1V4Y/giphy.gif',
-      wrong:   'https://media.giphy.com/media/3o7aTskHEUdgCQAXde/giphy.gif'
+      partial: 'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif',
+      wrong:   'https://media.giphy.com/media/hPPx8yk3Bmqys/giphy.gif'
     };
 
-    const DEFAULT_TOPICS = ['Childhood', 'Favourites', 'Funny Moments', 'Christmas'];
+    const DEFAULT_TOPICS = ['Favourites', 'Travel', 'Music & Movies', 'Life & Family', 'School & Work', 'Funny Moments'];
 
     function buildDefaultQuestions() {
-      const q = {};
-      PEOPLE_META.forEach(p => {
-        q[p.id] = [
-          { id: `${p.id}_1`, topic: 'Childhood',     text: `What was ${p.name}'s favourite toy or game as a child?`, answer: 'Lego' },
-          { id: `${p.id}_2`, topic: 'Favourites',    text: `What is ${p.name}'s all-time favourite takeaway meal?`, answer: 'Chinese' },
-          { id: `${p.id}_3`, topic: 'Funny Moments', text: `Which word or phrase does ${p.name} say the most?`, answer: 'Classic' },
-          { id: `${p.id}_4`, topic: 'Christmas',     text: `What is ${p.name}'s favourite part of Christmas dinner?`, answer: 'Roast potatoes' }
-        ];
-      });
-      return q;
+      return {
+        darcy: [
+          { id: 'darcy_1',  topic: 'Favourites',    text: "Which dog is Darcy's favourite?", answer: 'Winston', options: ['Winston', 'Ozzie', 'Blaize', 'Teddy'] },
+          { id: 'darcy_2',  topic: 'School & Prom', text: "What colour was Darcy's prom dress?", answer: 'Red', options: ['Red', 'Emerald Green', 'Black', 'Navy Blue'] },
+          { id: 'darcy_3',  topic: 'School & Prom', text: "What grade did Darcy get in geography?", answer: '1', options: ['1', '3', '5', '7'] },
+          { id: 'darcy_4',  topic: 'Travel',        text: "Where did Darcy go in February this year?", answer: 'Rome', options: ['Rome', 'Paris', 'Barcelona', 'Amsterdam'] },
+          { id: 'darcy_5',  topic: 'School & Prom', text: "What GCSE did Darcy not look forward to?", answer: 'Maths', options: ['Maths', 'English', 'Science', 'History'] },
+          { id: 'darcy_6',  topic: 'Life & Family', text: "How long did Darcy stay at Harry's to dog sit in the summer?", answer: '1 week', options: ['1 week', '3 days', '10 days', '2 weeks'] },
+          { id: 'darcy_7',  topic: 'Funny Moments', text: "What did Darcy dress up as for Halloween?", answer: 'Joker, flapper girl or a cat', options: ['Joker, flapper girl or a cat', 'Vampire', 'Wednesday Addams', 'Zombie'] },
+          { id: 'darcy_8',  topic: 'Life & Family', text: "What happened to Darcy's hair in April?", answer: 'Got cut into a bob', options: ['Got cut into a bob', 'Dyed it blonde', 'Got a fringe', 'Permed it'] },
+          { id: 'darcy_9',  topic: 'Music & Movies',text: "Which concerts did Darcy go to this year?", answer: 'The Weeknd & Doja Cat', options: ['The Weeknd & Doja Cat', 'Taylor Swift & Dua Lipa', 'Billie Eilish & Olivia Rodrigo', 'Sabrina Carpenter & SZA'] },
+          { id: 'darcy_10', topic: 'Travel',        text: "What school trip did Darcy go on in October?", answer: 'London', options: ['London', 'Manchester', 'Edinburgh', 'Alton Towers'] },
+          { id: 'darcy_11', topic: 'Favourites',    text: "What is Darcy's favourite day to celebrate this year?", answer: 'Birthday', options: ['Birthday', 'Christmas Day', 'Halloween', 'New Year’s Eve'] },
+          { id: 'darcy_12', topic: 'Funny Moments', text: "Who was the celebrity Darcy used for the ancestor prank on Vickie?", answer: 'James Charles', options: ['James Charles', 'Gemma Collins', 'Kim Kardashian', 'Piers Morgan'] },
+          { id: 'darcy_13', topic: 'School & Prom', text: "Who did Darcy show up to prom with?", answer: 'Mia, Maisy and Leah', options: ['Mia, Maisy and Leah', 'Chloe, Lily and Grace', 'Ella, Ruby and Molly', 'Sophie, Hannah and Evie'] },
+          { id: 'darcy_14', topic: 'Funny Moments', text: "What happened to Darcy's prom car on the way to prom this year?", answer: 'Broke down', options: ['Broke down', 'Got a flat tyre', 'Ran out of petrol', 'Took a wrong turn'] },
+          { id: 'darcy_15', topic: 'School & Prom', text: "What is Darcy's favourite subject she chose this year for A level?", answer: 'Media', options: ['Media', 'Psychology', 'Art', 'Sociology'] }
+        ],
+        craig: [
+          { id: 'craig_1',  topic: 'Favourites',     text: "Craig's favourite all time Liverpool player?", answer: 'Steve McManaman', options: ['Steve McManaman', 'Steven Gerrard', 'Robbie Fowler', 'Jamie Carragher'] },
+          { id: 'craig_2',  topic: 'Music & Movies', text: "Craig's most played Spotify song 2026?", answer: 'Linkin Park - Numb', options: ['Linkin Park - Numb', 'Linkin Park - In The End', 'Foo Fighters - Everlong', 'Eminem - Lose Yourself'] },
+          { id: 'craig_3',  topic: 'Music & Movies', text: "How many times did Craig play his most played song?", answer: '94', options: ['94', '58', '127', '63'] },
+          { id: 'craig_4',  topic: 'Music & Movies', text: "How many hours of Spotify podcasts did Craig play in 2026?", answer: '42', options: ['42', '18', '65', '29'] },
+          { id: 'craig_5',  topic: 'Favourites',     text: "Craig's most played podcast?", answer: 'Joe Rogan', options: ['Joe Rogan', 'Diary of a CEO', 'The Rest Is Football', 'Lex Fridman'] },
+          { id: 'craig_6',  topic: 'Life & Family',  text: "What's the step counter daily goal on Craig's watch?", answer: '15,000', options: ['15,000', '10,000', '12,000', '20,000'] },
+          { id: 'craig_7',  topic: 'Life & Family',  text: "What day of the week is Craig's birthday on this year?", answer: 'Tuesday', options: ['Tuesday', 'Thursday', 'Saturday', 'Sunday'] },
+          { id: 'craig_8',  topic: 'Music & Movies', text: "Which of these is one of Craig's top 10 favourite movies?", answer: 'Bloodsport', options: ['Bloodsport', 'Pulp Fiction', 'The Godfather', 'Inception'] },
+          { id: 'craig_9',  topic: 'School & Work',  text: "What year did Craig leave school?", answer: '1992', options: ['1992', '1989', '1994', '1996'] },
+          { id: 'craig_10', topic: 'Life & Family',  text: "What internet service provider are you all currently using WiFi on right now?", answer: 'Starlink', options: ['Starlink', 'BT Fibre', 'Sky Broadband', 'Virgin Media'] },
+          { id: 'craig_11', topic: 'Favourites',     text: "Craig's favourite all time action hero movie superstar?", answer: 'Jean-Claude Van Damme', options: ['Jean-Claude Van Damme', 'Sylvester Stallone', 'Arnold Schwarzenegger', 'Bruce Willis'] },
+          { id: 'craig_12', topic: 'Life & Family',  text: "Name the make and model mobile phone Craig is currently using?", answer: 'Oppo Find X9 Ultra', options: ['Oppo Find X9 Ultra', 'Samsung Galaxy S25 Ultra', 'iPhone 16 Pro Max', 'Google Pixel 9 Pro'] },
+          { id: 'craig_13', topic: 'Favourites',     text: "Without going to look, what's the number on the Szobo shirt framed in Craig's office?", answer: '8', options: ['8', '10', '7', '17'] },
+          { id: 'craig_14', topic: 'School & Work',  text: "What was Craig's first job after a newspaper round?", answer: 'Ice Cream man', options: ['Ice Cream man', 'Supermarket stacker', 'Car wash attendant', 'Barista'] },
+          { id: 'craig_15', topic: 'School & Work',  text: "Which gym did Craig work in during the early 90's?", answer: 'Camm Street Gym', options: ['Camm Street Gym', 'Gold’s Gym', 'Fitness First', 'Crewe Leisure Centre'] }
+        ],
+        rose: [
+          { id: 'rose_1',  topic: 'Life & Family',  text: "Rose's first dog's name?", answer: 'Blaize', options: ['Blaize', 'Ozzie', 'Winston', 'Max'] },
+          { id: 'rose_2',  topic: 'Travel',         text: "How many years were we in Spain?", answer: '14', options: ['14', '8', '10', '18'] },
+          { id: 'rose_3',  topic: 'Travel',         text: "When did we move from Llanfair?", answer: '2020', options: ['2020', '2018', '2019', '2021'] },
+          { id: 'rose_4',  topic: 'Life & Family',  text: "What was Rose's surname at birth?", answer: 'Lamb', options: ['Lamb', 'Yoxall', 'Evans', 'Davies'] },
+          { id: 'rose_5',  topic: 'Life & Family',  text: "How long have we had Ozzie?", answer: '2 years 1 month', options: ['2 years 1 month', '1 year 6 months', '3 years', '2 years 8 months'] },
+          { id: 'rose_6',  topic: 'Favourites',     text: "What is Rose's favourite pub meal?", answer: 'Gammon, Chips & Egg', options: ['Gammon, Chips & Egg', 'Fish & Chips', 'Steak & Ale Pie', 'Lasagne'] },
+          { id: 'rose_7',  topic: 'Music & Movies', text: "Who does Rose like to see in concert?", answer: 'Andre Rieu', options: ['Andre Rieu', 'Michael Bublé', 'Cliff Richard', 'Elton John'] },
+          { id: 'rose_8',  topic: 'Funny Moments',  text: "What was Rose's funny experience in hairdressing?", answer: 'Cutting the wire of a lady’s hearing aid', options: ['Cutting the wire of a lady’s hearing aid', 'Dyeing hair bright green', 'Dropping rollers in tea', 'Locking the salon door with a client inside'] },
+          { id: 'rose_9',  topic: 'Favourites',     text: "How many flannels does Rose like to have?", answer: '30', options: ['30', '10', '20', '50'] },
+          { id: 'rose_10', topic: 'Life & Family',  text: "What was the last car Rose drove?", answer: 'SsangYong', options: ['SsangYong', 'Nissan Qashqai', 'Ford Fiesta', 'Honda Jazz'] },
+          { id: 'rose_11', topic: 'Life & Family',  text: "What was Rose's first hobby?", answer: 'Horse riding', options: ['Horse riding', 'Knitting', 'Swimming', 'Ballroom dancing'] },
+          { id: 'rose_12', topic: 'Life & Family',  text: "How old will Rose be in 3 years' time?", answer: '86', options: ['86', '83', '84', '89'] },
+          { id: 'rose_13', topic: 'Music & Movies', text: "What music has Rose always liked?", answer: 'Country and western', options: ['Country and western', 'Classical', 'Motown', 'Jazz'] },
+          { id: 'rose_14', topic: 'Music & Movies', text: "Who would Rose have loved to see in concert?", answer: 'Neil Diamond', options: ['Neil Diamond', 'Frank Sinatra', 'Elvis Presley', 'Johnny Cash'] },
+          { id: 'rose_15', topic: 'Travel',         text: "Where abroad would Rose like to go for a holiday?", answer: 'Back to the Black Forest', options: ['Back to the Black Forest', 'Lake Garda', 'Swiss Alps', 'Tenerife'] },
+          { id: 'rose_16', topic: 'Favourites',     text: "What is Rose's favourite colour?", answer: 'Purple and Lavender', options: ['Purple and Lavender', 'Baby Blue', 'Emerald Green', 'Rose Pink'] }
+        ],
+        steve: [
+          { id: 'steve_1',  topic: 'Life & Family',  text: "How old was Steve this year?", answer: '75', options: ['75', '72', '74', '78'] },
+          { id: 'steve_2',  topic: 'Life & Family',  text: "What year was Steve born?", answer: '1951', options: ['1951', '1948', '1950', '1953'] },
+          { id: 'steve_3',  topic: 'Travel',         text: "What city was Steve born in?", answer: 'Cardiff', options: ['Cardiff', 'Swansea', 'Liverpool', 'Bristol'] },
+          { id: 'steve_4',  topic: 'School & Work',  text: "How old was Steve when he joined the Royal Navy?", answer: '15', options: ['15', '16', '17', '18'] },
+          { id: 'steve_5',  topic: 'Life & Family',  text: "How heavy is Steve?", answer: '14st 8lb', options: ['14st 8lb', '13st 4lb', '15st 2lb', '16st 0lb'] },
+          { id: 'steve_6',  topic: 'Life & Family',  text: "What colour eyes does Steve have?", answer: 'Light Blue', options: ['Light Blue', 'Hazel', 'Brown', 'Green'] },
+          { id: 'steve_7',  topic: 'Life & Family',  text: "What were Steve's Mum and Dad's Christian names?", answer: 'Fred and Gwen', options: ['Fred and Gwen', 'Arthur and Mary', 'George and Betty', 'Harry and Edna'] },
+          { id: 'steve_8',  topic: 'Life & Family',  text: "What size shoe does Steve take?", answer: '9', options: ['9', '8', '10', '11'] },
+          { id: 'steve_9',  topic: 'Favourites',     text: "What is Steve's favourite food to order?", answer: 'Steak, egg and chips', options: ['Steak, egg and chips', 'Mixed grill', 'Fish and chips', 'Curry and rice'] },
+          { id: 'steve_10', topic: 'Funny Moments',  text: "What has Steve jumped out of?", answer: 'Helicopter', options: ['Helicopter', 'Aeroplane', 'Hot air balloon', 'Ship'] },
+          { id: 'steve_11', topic: 'Life & Family',  text: "How many children does Steve have?", answer: '2', options: ['2', '1', '3', '4'] },
+          { id: 'steve_12', topic: 'Favourites',     text: "Who is the sexiest actress Steve likes of all time?", answer: 'Elizabeth Taylor', options: ['Elizabeth Taylor', 'Marilyn Monroe', 'Sophia Loren', 'Audrey Hepburn'] },
+          { id: 'steve_13', topic: 'School & Work',  text: "What size was the mast Steve climbed?", answer: '1000ft', options: ['1000ft', '300ft', '500ft', '750ft'] },
+          { id: 'steve_14', topic: 'Funny Moments',  text: "How many one-armed press-ups did Steve do once?", answer: '49', options: ['49', '25', '35', '60'] },
+          { id: 'steve_15', topic: 'Music & Movies', text: "What is Steve's favourite film?", answer: "Schindler's List", options: ["Schindler's List", 'Saving Private Ryan', 'The Great Escape', 'Braveheart'] }
+        ],
+        olivia: [
+          { id: 'olivia_1',  topic: 'Travel',         text: "How many countries has Olivia been to this year?", answer: '7', options: ['7', '4', '5', '9'] },
+          { id: 'olivia_2',  topic: 'Favourites',     text: "What is Olivia's go-to drink on a night out?", answer: 'Vodka Cranberry', options: ['Vodka Cranberry', 'Gin & Tonic', 'Pornstar Martini', 'Prosecco'] },
+          { id: 'olivia_3',  topic: 'Travel',         text: "How many modes of transport did Olivia use when she was in Italy?", answer: '4', options: ['4', '2', '3', '5'] },
+          { id: 'olivia_4',  topic: 'Life & Family',  text: "What did Olivia look forward to the most this year?", answer: 'Toby coming back from America', options: ['Toby coming back from America', 'Her summer holiday', 'Christmas Day', 'Buying a car'] },
+          { id: 'olivia_5',  topic: 'School & Work',  text: "How many times has Olivia won Colleague of the Month this year?", answer: '4', options: ['4', '2', '3', '6'] },
+          { id: 'olivia_6',  topic: 'Favourites',     text: "What has been Olivia's favourite online shop this year?", answer: 'ASOS', options: ['ASOS', 'Zara', 'PLTJ', 'Shein'] },
+          { id: 'olivia_7',  topic: 'Favourites',     text: "What's been Olivia's favourite place to eat in Nantwich this year?", answer: 'The Leopard', options: ['The Leopard', 'The Crown', 'Romazzino', 'Enzo'] },
+          { id: 'olivia_8',  topic: 'School & Work',  text: "What's the name of Olivia's favourite client?", answer: 'Janet', options: ['Janet', 'Brenda', 'Sandra', 'Margaret'] },
+          { id: 'olivia_9',  topic: 'Music & Movies', text: "What was Olivia's top artist this year on Spotify?", answer: 'Ariana Grande', options: ['Ariana Grande', 'Taylor Swift', 'Sabrina Carpenter', 'Dua Lipa'] },
+          { id: 'olivia_10', topic: 'Music & Movies', text: "How many times did Olivia listen to Ariana Grande's #1 song this year?", answer: '196', options: ['196', '88', '142', '231'] },
+          { id: 'olivia_11', topic: 'Music & Movies', text: "What was Olivia's top song this year?", answer: 'Choosin Texas - Ella Langley', options: ['Choosin Texas - Ella Langley', 'Espresso - Sabrina Carpenter', 'We Can’t Be Friends - Ariana Grande', 'Austin - Dasha'] },
+          { id: 'olivia_12', topic: 'Life & Family',  text: "What hobby has Olivia gotten into this year?", answer: 'Pilates', options: ['Pilates', 'Running', 'Pottery', 'Spinning'] },
+          { id: 'olivia_13', topic: 'Funny Moments',  text: "What is the most embarrassing thing Olivia has done this year at home?", answer: 'Fall down the stairs', options: ['Fall down the stairs', 'Burnt the dinner', 'Locked herself out', 'Spilled fake tan on the sofa'] },
+          { id: 'olivia_14', topic: 'Life & Family',  text: "Who has Olivia texted the most this year?", answer: 'Emmy', options: ['Emmy', 'Toby', 'Darcy', 'Vickie'] },
+          { id: 'olivia_15', topic: 'Music & Movies', text: "What popular TV show did Olivia spend almost 2 months watching?", answer: 'Game of Thrones', options: ['Game of Thrones', 'Stranger Things', 'Bridgerton', 'Peaky Blinders'] }
+        ],
+        vickie: [
+          { id: 'vickie_1',  topic: 'Favourites',     text: "Vickie's favourite signature perfume?", answer: 'Chanel Chance', options: ['Chanel Chance', 'Dior J’adore', 'YSL Black Opium', 'Marc Jacobs Daisy'] },
+          { id: 'vickie_2',  topic: 'Favourites',     text: "Vickie's favourite flower?", answer: 'Lilies', options: ['Lilies', 'Roses', 'Tulips', 'Peonies'] },
+          { id: 'vickie_3',  topic: 'Music & Movies', text: "Vickie's favourite UK actor?", answer: 'Stephen Graham', options: ['Stephen Graham', 'Tom Hardy', 'Idris Elba', 'Cillian Murphy'] },
+          { id: 'vickie_4',  topic: 'Music & Movies', text: "Vickie's favourite US actor?", answer: 'Morgan Freeman', options: ['Morgan Freeman', 'Denzel Washington', 'Tom Hanks', 'Robert De Niro'] },
+          { id: 'vickie_5',  topic: 'Favourites',     text: "Vickie's favourite meal she would choose in a pub?", answer: 'Lasagne', options: ['Lasagne', 'Gammon & Chips', 'Fish & Chips', 'Steak Pie'] },
+          { id: 'vickie_6',  topic: 'Music & Movies', text: "Vickie's favourite music artist?", answer: 'Stevie Wonder', options: ['Stevie Wonder', 'George Michael', 'Whitney Houston', 'Elton John'] },
+          { id: 'vickie_7',  topic: 'Favourites',     text: "Favourite radio station Vickie listens to on the way to work?", answer: 'BBC Radio 2 - Sara Cox', options: ['BBC Radio 2 - Sara Cox', 'Heart FM', 'Magic Radio', 'Smooth Radio'] },
+          { id: 'vickie_8',  topic: 'Life & Family',  text: "If Vickie won the lottery, what's the first thing she would do?", answer: 'Rescue dogs from abroad', options: ['Rescue dogs from abroad', 'Buy a villa in Spain', 'Quit work immediately', 'Take the family on a cruise'] },
+          { id: 'vickie_9',  topic: 'Life & Family',  text: "What is Vickie's biggest fear?", answer: 'Dying', options: ['Dying', 'Spiders', 'Flying', 'Heights'] },
+          { id: 'vickie_10', topic: 'Funny Moments',  text: "Who was Vickie's childhood celebrity crush?", answer: 'Matt Goss', options: ['Matt Goss', 'Jason Donovan', 'Gary Barlow', 'Brad Pitt'] },
+          { id: 'vickie_11', topic: 'Favourites',     text: "If Vickie had to take one thing away, what would it be?", answer: 'Perfume', options: ['Perfume', 'Mascara', 'Phone', 'Slippers'] },
+          { id: 'vickie_12', topic: 'Favourites',     text: "Vickie's favourite footwear?", answer: "DM's", options: ["DM's", 'Uggs', 'Converse', 'Flip flops'] },
+          { id: 'vickie_13', topic: 'Travel',         text: "Most wanted city break Vickie wants to go on?", answer: 'Krakow', options: ['Krakow', 'Prague', 'Budapest', 'Vienna'] },
+          { id: 'vickie_14', topic: 'Music & Movies', text: "Vickie's favourite sitcom?", answer: 'Only Fools & Horses', options: ['Only Fools & Horses', 'Gavin & Stacey', 'Friends', 'The Vicar of Dibley'] },
+          { id: 'vickie_15', topic: 'Life & Family',  text: "What is the best feeling ever for Vickie?", answer: "Knowing it's the weekend", options: ["Knowing it's the weekend", 'Freshly changed bedsheets', 'First sip of tea', 'Sunny holiday morning'] }
+        ]
+      };
     }
 
     function makeRoomCode() {
@@ -808,12 +903,16 @@
       if (!pool.length) return showToast('No unanswered questions left in this topic!');
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       state.usedQuestionIds.push(chosen.id);
+      const shuffledOptions = chosen.options
+        ? [...chosen.options].sort(() => Math.random() - 0.5)
+        : [chosen.answer];
       state.activeQuestion = {
         id: chosen.id,
         subjectId: state.activeSubjectId,
         topic: chosen.topic,
         text: chosen.text,
         answer: chosen.answer,
+        options: shuffledOptions,
         playerAnswers: {},
         playerAnswersRevealed: false,
         answerRevealed: false
@@ -1178,6 +1277,7 @@
           subjectId: q.subjectId,
           topic: q.topic,
           text: q.text,
+          options: q.options || [],
           answer: q.answerRevealed ? q.answer : '',
           playerAnswersRevealed: !!q.playerAnswersRevealed,
           answerRevealed: !!q.answerRevealed
@@ -1342,7 +1442,19 @@
         document.getElementById('pv-answer-form').classList.toggle('hidden', !showForm);
         document.getElementById('pv-answer-locked').classList.toggle('hidden', showForm);
         document.getElementById('pv-btn-edit').classList.toggle('hidden', revealed);
-        if (!showForm) {
+
+        if (showForm) {
+          const opts = s.question.options || [];
+          document.getElementById('pv-options-grid').innerHTML = opts.map(opt => {
+            const safeOpt = opt.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const isSelected = lockedText === opt;
+            return `
+              <button onclick="selectPhoneOption('${safeOpt}')" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-left text-base border transition ${isSelected ? 'bg-amber-500 text-[#111c17] border-amber-300' : 'bg-black/45 text-white border-[#e5b84b]/45 hover:bg-amber-600/30'}">
+                ${opt}
+              </button>
+            `;
+          }).join('');
+        } else {
           document.getElementById('pv-my-locked-text').textContent = lockedText || '(No answer submitted)';
         }
       } else if (s.view === 'results') {
@@ -1374,8 +1486,7 @@
       }
     }
 
-    function submitPhoneAnswer() {
-      const val = document.getElementById('pv-answer-input').value.trim();
+    function selectPhoneOption(val) {
       if (!val) return;
       document.getElementById('pv-my-locked-text').dataset.val = val;
       phoneEditing = false;
@@ -1385,7 +1496,6 @@
 
     function editPhoneAnswer() {
       phoneEditing = true;
-      document.getElementById('pv-answer-input').value = document.getElementById('pv-my-locked-text').dataset.val || '';
       if (lastSnapshot) onPlayerState(lastSnapshot);
     }
 
