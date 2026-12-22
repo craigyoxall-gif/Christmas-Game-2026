@@ -521,6 +521,7 @@
       return {
         roomCode: Math.random().toString(36).substring(2, 6).toUpperCase(),
         playingIds: ['vickie', 'olivia', 'darcy', 'rose', 'steve'],
+        subjectIds: ['craig', 'vickie', 'olivia', 'darcy', 'rose', 'steve'],
         scores: { craig: 0, vickie: 0, olivia: 0, darcy: 0, rose: 0, steve: 0 },
         photos: {},
         questions: createDefaultQuestions(),
@@ -555,7 +556,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return Object.assign(createInitialState(), parsed);
+          const merged = Object.assign(createInitialState(), parsed);
+          if (!Array.isArray(merged.subjectIds)) {
+            merged.subjectIds = PEOPLE_META.map(p => p.id);
+          }
+          return merged;
         }
       } catch (e) {}
       return createInitialState();
@@ -749,14 +754,21 @@
       document.getElementById('setup-room-badge').textContent = `Room: ${state.roomCode}`;
 
       // Host card (Craig)
+      const craigIncluded = state.subjectIds.includes('craig');
       const hostCard = document.getElementById('setup-host-card');
       hostCard.innerHTML = `
-        <div class="flex items-center gap-3">
-          ${getAvatarHTML('craig', 'w-14 h-14', 'text-xl')}
-          <div>
-            <div class="text-xs uppercase tracking-wider font-extrabold text-[#fbe08b]">Quiz Host</div>
-            <div class="text-lg font-extrabold text-white">Craig</div>
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-3">
+            ${getAvatarHTML('craig', 'w-14 h-14', 'text-xl')}
+            <div>
+              <div class="text-xs uppercase tracking-wider font-extrabold text-[#fbe08b]">Quiz Host</div>
+              <div class="text-lg font-extrabold text-white">Craig</div>
+            </div>
           </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-[#fbe08b] cursor-pointer bg-black/25 px-3 py-1.5 rounded-xl border border-[#e5b84b]/25">
+            <input type="checkbox" ${craigIncluded ? 'checked' : ''} onchange="toggleSubject('craig')" class="w-4 h-4 accent-[#6ee7b7]" />
+            <span>Include questions about Craig</span>
+          </label>
         </div>
         <button type="button" onclick="triggerPhotoUpload('craig')" class="btn-subtle px-4 py-2 rounded-xl text-xs font-bold">
           📷 Upload Host Photo
@@ -768,9 +780,10 @@
       const candidates = PEOPLE_META.filter(p => !p.isHost);
       grid.innerHTML = candidates.map(p => {
         const checked = state.playingIds.includes(p.id);
+        const includeQs = state.subjectIds.includes(p.id);
         const isOnline = !!connectedPhones[p.id];
         return `
-          <div class="rounded-2xl p-4 border transition ${checked ? 'bg-[#123c2b]/80 border-[#e5b84b]/60' : 'bg-black/25 border-white/10 opacity-75'}">
+          <div class="rounded-2xl p-4 border transition ${checked ? 'bg-[#123c2b]/80 border-[#e5b84b]/60' : 'bg-black/25 border-white/10 opacity-85'}">
             <div class="flex items-center justify-between gap-3">
               <label class="flex items-center gap-3 cursor-pointer flex-1">
                 <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePlaying('${p.id}')" class="w-5 h-5 accent-[#e5b84b]" />
@@ -783,7 +796,11 @@
                 </div>
               </label>
             </div>
-            <div class="mt-3 flex justify-end">
+            <label class="mt-3 flex items-center gap-2 text-[11px] font-bold text-[#6ee7b7]/95 cursor-pointer bg-black/25 px-2.5 py-1.5 rounded-lg border border-[#6ee7b7]/20">
+              <input type="checkbox" ${includeQs ? 'checked' : ''} onchange="toggleSubject('${p.id}')" class="w-3.5 h-3.5 accent-[#6ee7b7]" />
+              <span>Include questions about ${p.name}</span>
+            </label>
+            <div class="mt-2 flex justify-end">
               <button type="button" onclick="triggerPhotoUpload('${p.id}')" class="text-[11px] font-bold text-[#fbe08b] hover:underline">
                 📷 Upload photo
               </button>
@@ -800,7 +817,7 @@
         btn.disabled = true;
       } else {
         const readyCount = state.playingIds.filter(id => connectedPhones[id]).length;
-        msg.textContent = `${count} players selected • ${readyCount} phone(s) signed in & ready.`;
+        msg.textContent = `${count} players selected • ${readyCount} phone(s) signed in & ready • ${state.subjectIds.length} question pool(s).`;
         btn.disabled = false;
       }
 
@@ -820,6 +837,17 @@
       broadcastState();
     }
 
+    function toggleSubject(pid) {
+      if (state.subjectIds.includes(pid)) {
+        state.subjectIds = state.subjectIds.filter(id => id !== pid);
+      } else {
+        state.subjectIds.push(pid);
+      }
+      saveState();
+      renderSetup();
+      broadcastState();
+    }
+
     function startQuiz() {
       if (state.playingIds.length < 2) return;
       state.started = true;
@@ -829,7 +857,9 @@
 
     function getAvailableSubjects() {
       const chooser = getActiveChooser();
-      return getPlayingPeople().filter(p => p.id !== chooser.id);
+      return state.subjectIds
+        .filter(id => id !== chooser.id)
+        .map(id => getPerson(id));
     }
 
     function renderSelectPerson() {
@@ -957,7 +987,8 @@
       grid.innerHTML = eligible.map(p => {
         const isMain = p.id === chooserId;
         const ans = (typedAnswers[p.id] || '').trim();
-        const showText = playerAnswersRevealed || answerRevealed;
+        // STRICTLY hide typed answers until the Host clicks Reveal Answers from Players or Reveal Official Answer
+        const showText = playerAnswersRevealed === true || answerRevealed === true;
         const g = grades[p.id] || 'wrong';
 
         let answerArea = '';
@@ -972,8 +1003,8 @@
 
         const gradeButtons = answerRevealed ? `
           <div class="flex gap-1.5 mt-2">
-            <button type="button" onclick="setGrade('${p.id}', 'exact')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${g === 'exact' ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white/70'}">✅ Exact (+${isMain ? 2 : 1})</button>
-            <button type="button" onclick="setGrade('${p.id}', 'partial')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${g === 'partial' ? 'bg-amber-500 text-black' : 'bg-white/10 text-white/70'}">🟡 Partial (+1)</button>
+            <button type="button" onclick="setGrade('${p.id}', 'exact')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${g === 'exact' ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white/70'}">✅ Exact (+${isMain ? 3 : 1})</button>
+            <button type="button" onclick="setGrade('${p.id}', 'partial')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${g === 'partial' ? 'bg-amber-500 text-black' : 'bg-white/10 text-white/70'}">🟡 Partial (+${isMain ? 2 : 1})</button>
             <button type="button" onclick="setGrade('${p.id}', 'wrong')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${g === 'wrong' ? 'bg-red-600 text-white' : 'bg-white/10 text-white/70'}">❌ Wrong (0)</button>
           </div>
         ` : '';
@@ -986,7 +1017,7 @@
                 <span class="font-extrabold text-sm text-white">${p.name}</span>
               </div>
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isMain ? 'bg-[#e5b84b]/25 text-[#fbe08b]' : 'bg-white/10 text-white/70'}">
-                ${isMain ? 'Main (+2)' : 'Bonus (+1)'}
+                ${isMain ? 'Main (+3)' : 'Bonus (+1)'}
               </span>
             </div>
             ${answerArea}
@@ -1047,7 +1078,7 @@
       eligible.forEach(p => {
         const g = grades[p.id] || 'wrong';
         const isMain = p.id === chooserId;
-        const pts = g === 'exact' ? (isMain ? 2 : 1) : (g === 'partial' ? 1 : 0);
+        const pts = g === 'exact' ? (isMain ? 3 : 1) : (g === 'partial' ? (isMain ? 2 : 1) : 0);
         state.scores[p.id] = (state.scores[p.id] || 0) + pts;
         lastResultsPayload[p.id] = { grade: g, points: pts, answer: typedAnswers[p.id] || '' };
       });
@@ -1379,7 +1410,7 @@
           document.getElementById('pv-answer-form').classList.add('hidden');
           document.getElementById('pv-answer-locked').classList.add('hidden');
         } else {
-          roleBadge.textContent = isChooser ? '⭐ MAIN PLAYER (+2 pts)' : '🎯 BONUS QUESTION (+1 pt)';
+          roleBadge.textContent = isChooser ? '⭐ MAIN PLAYER (+3 pts)' : '🎯 BONUS QUESTION (+1 pt)';
           roleBadge.className = isChooser
             ? 'inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-[#e5b84b]/25 text-[#fbe08b]'
             : 'inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-[#10b981]/25 text-[#6ee7b7]';
